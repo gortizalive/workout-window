@@ -129,13 +129,32 @@ const inc=(x,lv)=>x.n==='Back squat'?(SQ[lv-2]||10):INC[x.n]??(x.t==='u'?2.5:5);
 function bump(s,lv){const sn={};W.forEach(d=>d.e.forEach(x=>{if(S.wt[x.n]&&!sn[x.n]){sn[x.n]=1;S.wt[x.n]=Math.max(0,+(S.wt[x.n]+s*inc(x,lv)).toFixed(1))}}))}
 const HOW={'Pull-ups':'Hang with palms forward, shoulders down. Pull until your chin clears the bar, then lower slowly.','Dips':'Arms locked on parallel bars, lean slightly forward. Lower until elbows hit 90°, then press up.','Incline dumbbell press':'Bench at 30–45°. Lower dumbbells to chest level, elbows about 45° from your body, then press up.','Barbell row':'Hinge to about 45° with a flat back, bar hanging. Pull the bar to your lower ribs, squeeze, lower slowly.','Overhead press':'Bar at your collarbone, glutes and core tight. Press straight up and move your head through at the top.','Curls':'Elbows pinned at your sides. Curl up without swinging, lower for a slow count.','Back squat':'Bar on upper back, feet shoulder width. Sit down and back until thighs are parallel, drive up through your heels.','Romanian deadlift':'Soft knees, bar close to your legs. Push hips back until hamstrings stretch, back flat, then stand tall.','Walking lunges (each leg)':'Long step forward, back knee toward the floor, front knee over your foot. Push through into the next step.','Calf raises':'Rise onto your toes as high as you can, pause at the top, lower below the step slowly.','Hanging knee raises':'Hang from the bar without swinging. Lift knees to your chest with your abs, lower slowly.','Bench press':'Shoulder blades pinched, feet planted. Lower the bar to mid chest, press up over your shoulders.','Seated cable row':'Sit tall, chest up. Pull the handle to your belly, squeeze shoulder blades, return with control.','Lateral raises':'Light dumbbells, slight elbow bend. Raise arms out to shoulder height, lower slowly, no swinging.','Triceps pushdown':'Elbows pinned to your sides. Press the handle down until arms are straight, return slowly.','Face pulls':'Cable at face height, rope in both hands. Pull to your forehead, elbows high, squeeze rear shoulders.','Deadlift':'Bar over mid-foot, back flat, chest up. Push the floor away, lock hips at the top, lower with control.','Front squat':'Bar rests on the front of your shoulders, elbows high. Sit straight down, chest up, stand tall.','Split squat (each leg)':'Staggered stance, rear foot back. Lower straight down until the back knee nearly touches the floor, drive up.','Hamstring curl':'Curl the weight toward your glutes, pause, lower slowly without lifting your hips.','Plank':'Forearms down, body in a straight line. Squeeze glutes and abs, don’t let hips sag.','Push-ups':'Hands under shoulders, body straight. Lower your chest to the floor, press back up.','Hanging leg raises':'Hang from the bar with legs straight. Lift to hip height or higher, lower slowly.'};
 function how(n){const el=document.createElement('div');el.className='hw';el.innerHTML=`<div class="hc"><button class="hx" aria-label="Close">✕</button><h2>${n}</h2><p>${HOW[n]||'Keep your core tight and move with control.'}</p><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' form')}" target="_blank" rel="noopener">Watch a video</a></div>`;document.body.appendChild(el);el.querySelector('.hx').onclick=()=>el.remove();el.onclick=e=>{if(e.target===el)el.remove()}}
+function editEntry(k,i){
+ const e=k==='c'?S.cardio[i]:S.log[i],dt=new Date(e.at),iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+ const mins=k==='c'?(e.min||''):(Math.round((e.dur||0)/60)||'');
+ open(`<h1>Edit entry</h1><label>Date</label><input id="ed" type="date" value="${iso}">${k==='c'?`<label>Miles</label><input id="em" type="number" step="0.1" inputmode="decimal" value="${e.mi}">`:''}<label>Minutes</label><input id="en" type="number" inputmode="numeric" value="${mins}"><button class="go" style="background:${k==='c'?TL:PK}" id="es">Save</button><button class="btn2" id="cx">Cancel</button>`);
+ $('cx').onclick=()=>history();
+ $('es').onclick=()=>{const t=new Date($('ed').value+'T12:00:00');if(!isNaN(t)){const o=new Date(e.at);t.setHours(o.getHours(),o.getMinutes());e.at=t.getTime()}
+  const m=+$('en').value||0;if(k==='c'){const v=parseFloat($('em').value);if(v>0)e.mi=v;e.min=m}else e.dur=m*60;
+  save();render();history()};
+}
+function plan(wi){
+ const p=P(),w=W[wi];
+ const proj=(x,L)=>{let v=S.wt[x.n];if(!v)return null;for(let l=p.lvl+1;l<=L;l++)v+=inc(x,l);for(let l=p.lvl;l>L;l--)v-=inc(x,l);return Math.max(0,+v.toFixed(1))};
+ const cur=i=>i+1===p.lvl?'color:'+PK+';font-weight:700':'';
+ const th='<th style="position:sticky;left:0;background:#0a0709;text-align:left;padding:8px 8px 8px 0">Exercise</th>'+Array.from({length:10},(_,i)=>`<th style="padding:8px;${cur(i)}">L${i+1}</th>`).join('');
+ const rows=w.e.map(x=>`<tr><td style="position:sticky;left:0;background:#0a0709;padding:8px 8px 8px 0;white-space:nowrap">${x.n}<br><span class="dt">${x.s} × ${x.r}</span></td>${Array.from({length:10},(_,i)=>{const v=proj(x,i+1);return `<td style="padding:8px;text-align:center;${cur(i)}">${v==null?(x.bw?'BW':'—'):v}</td>`}).join('')}</tr>`).join('');
+ open(`<h1>Weight plan</h1><div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${W.map((d,i)=>`<button class="btn2" style="width:auto;margin:0;padding:8px 12px;white-space:nowrap;${i===wi?'border-color:'+PK:''}" data-w="${i}">${d.n}</button>`).join('')}</div><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:15px"><tr>${th}</tr>${rows}</table></div><p class="dt">Weights in lb. A dash means no weight entered yet: enter it in a workout and the plan fills in. The plan shifts as you level up.</p><button class="btn2" id="cx">Close</button>`);
+ $('cx').onclick=shut;
+ document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>plan(+b.dataset.w));
+}
 function history(){
  const d=t=>{const x=new Date(t);return (x.getMonth()+1)+'/'+x.getDate()};
  const rows=[...S.log.map((l,i)=>({t:l.at,s:'Strength workout'+(l.dur?' · '+Math.round(l.dur/60)+' min':''),k:'l',i})),...S.cardio.map((c,i)=>({t:c.at,s:'Cardio · '+c.mi+' mi'+(c.min?' · '+c.min+' min':''),k:'c',i}))].sort((a,b)=>b.t-a.t);
- open(`<h1>History</h1>${rows.length?rows.map(r=>`<div class="ex"><div>${d(r.t)}<small>${r.s}</small></div><div>${r.k==='c'?`<button class="btn2" style="width:auto;margin:0 6px 0 0;padding:8px 12px" data-e="${r.i}">Edit</button>`:''}<button class="btn2" style="width:auto;margin:0;padding:8px 12px" data-k="${r.k}" data-d="${r.i}">Delete</button></div></div>`).join(''):'<p class="dt">No entries yet.</p>'}<button class="btn2" id="cx">Close</button>`);
+ open(`<h1>History</h1>${rows.length?rows.map(r=>`<div class="ex"><div>${d(r.t)}<small>${r.s}</small></div><div><button class="btn2" style="width:auto;margin:0 6px 0 0;padding:8px 12px" data-e="${r.i}" data-ek="${r.k}">Edit</button><button class="btn2" style="width:auto;margin:0;padding:8px 12px" data-k="${r.k}" data-d="${r.i}">Delete</button></div></div>`).join(''):'<p class="dt">No entries yet.</p>'}<button class="btn2" id="cx">Close</button>`);
  $('cx').onclick=shut;
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;if(!confirm('Delete this entry?'))return;if(b.dataset.k==='l'){S.log.splice(i,1);S.tot=Math.max(0,S.tot-1);P().wins=Math.max(0,P().wins-1)}else S.cardio.splice(i,1);save();render();history()});
- document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const c=S.cardio[+b.dataset.e],v=parseFloat(prompt('Miles',c.mi));if(v>0){c.mi=v;save();render();history()}});
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editEntry(b.dataset.ek,+b.dataset.e));
 }
 function lapse(now){const p=P();
  if(now-p.last>=7*864e5&&p.pen!==p.last){p.pen=p.last;if(p.lvl>1)bump(-1,p.lvl);p.lvl=Math.max(1,p.lvl-1);p.wins=0;save();
@@ -149,16 +168,16 @@ function render(){
    <div class="b"><div class="ring">${ring([{o:5,w:3,p:ru/S.minRuns,c:'#fff'},{o:13,w:8,p:mi/S.goal,c:TL}],112,'⚡',TL)}</div><div class="t" style="color:${TL}">Cardio</div><div class="s">${mi.toFixed(1)}/${S.goal} mi · ${ru}/${S.minRuns} runs</div></div>`;
  $('progs').innerHTML=PR.map(x=>{const q=S.p[x[0]],v=q?prime(q):0;
   return `<button class="pg ${x[0]===S.active?'on':''}" data-p="${x[0]}"><div class="ring">${ring([{o:4,w:3,p:v,c:'#fff'},{o:10,w:5,p:0,c:PK}],62,x[2],q?PK:'#5c5266')}</div>${x[1]}</button>`}).join('');
- document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>prog(b.dataset.p));
+ document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>menu(b.dataset.p));
  let h=`<div class="card"><div class="name" style="color:${PK}">Strength Workout</div><div class="s" style="color:var(--dim);font-size:14px">Next up: ${nx.n}</div>`;
  if(!ws.length)h+=`<div class="st">${wk>=5?'Week complete! 🎉':lk?'Workout complete.':'No window open.'}<br><span class="dt">${p.lvl>=10?'Level 10: hold your weights. Next stage: 315 lb squat':(8-p.wins)+' workouts until level '+(p.lvl+1)}</span><br>Rest and recover. Next window ${wk>=5?'Monday ':''}${fh(S.hr)} ⏱</div>`;
  ws.forEach(w=>{const left=w.e-now;
-  h+=`<div class="st">${w.rec?'Recovery window':'Workout window'} ⏳ <b>${Math.floor(left/36e5)}h ${Math.floor(left%36e5/6e4)}m left</b><div class="bar"><b style="width:${left/864e5*100}%;background:${PK}"></b></div></div><button class="go" style="background:${PK}" data-k="${w.k}">${w.rec?'Start recovery':'Start workout'}</button>`});
+  h+=`<div class="st">${w.rec?'Recovery window':'Workout window'} ⏳ <b>${Math.floor(left/36e5)}h ${Math.floor(left%36e5/6e4)}m left</b><div class="dt" style="margin-top:4px">Closes ${new Date(w.e).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</div><div class="bar"><b style="width:${left/864e5*100}%;background:${PK}"></b></div></div><button class="go" style="background:${PK}" data-k="${w.k}">${w.rec?'Start recovery':'Start workout'}</button>`});
  h+=`</div><div class="card"><div class="name" style="color:${TL}">Cardio</div><div class="st"><b>This week:</b> <span class="dt">${wkRange()}</span><div style="margin-top:8px">Miles run: ${mi.toFixed(1)} of ${S.goal}</div><div>Minimum miles: ${Math.min(mi,S.minMi).toFixed(1)} of ${S.minMi}</div><div>Runs: ${ru} of ${S.minRuns}</div><div class="bar"><b style="width:${Math.min(100,mi/S.goal*100)}%;background:${TL}"></b></div></div><button class="go" style="background:${TL}" id="lc">Log cardio</button></div>`;
  h+='<button class="btn2" id="hist">History</button>';$('cards').innerHTML=h;
  document.querySelectorAll('button.go[data-k]').forEach(b=>b.onclick=()=>startRec(b.dataset.k));
  $('lc').onclick=cardio;$('hist').onclick=history;
- ws.forEach(w=>{if(!w.rec&&!S.seen[w.k]){S.seen[w.k]=1;save();toast('Strength Workout','Workout window open!',PK,'♥',true)}});
+ ws.forEach(w=>{if(!w.rec&&!S.seen[w.k]){S.seen[w.k]=1;save();toast('Strength Workout','Workout window open! Closes '+new Date(w.e).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}),PK,'♥',true)}});
 }
 let audio;
 function beep(){
@@ -176,31 +195,55 @@ function startRec(k){
  $('cx').onclick=()=>{clearInterval(iv);shut()};
  document.querySelectorAll('[data-how]').forEach(e=>e.onclick=()=>how(e.dataset.how));
  $('fin').onclick=()=>{clearInterval(iv);const p=P();document.querySelectorAll('.ex input').forEach(i=>{const v=parseFloat(i.value);if(v>0)S.wt[i.dataset.n]=v;else delete S.wt[i.dataset.n]});
-  S.log.push({w:k,at:Date.now(),dur:Math.round((Date.now()-s)/1000)});S.tot++;p.last=Date.now();p.wins++;
+  S.log.push({w:k,at:Date.now(),dur:Math.round((Date.now()-s)/1000),pr:S.active,lv:p.lvl});S.tot++;p.last=Date.now();p.wins++;
   shut();toast(weekSt()>=5?'Week complete!':'Workout Complete',(weekSt()>=5?'Rest until Monday':'Rest and recover')+' · '+Math.max(0,8-p.wins)+' to next level',PK,'♥',false);levelCheck();save();render()};
 }
 function cardio(){
  open(`<h1 style="color:${TL}">Log cardio</h1><label>Miles</label><input id="mi" type="number" step="0.1" inputmode="decimal"><label>Minutes (optional)</label><input id="mn" type="number" inputmode="numeric"><button class="go" style="background:${TL}" id="sv">Save</button><button class="btn2" id="cx">Cancel</button>`);
  $('cx').onclick=shut;
  $('sv').onclick=()=>{const mi=parseFloat($('mi').value);if(!(mi>0)){$('mi').placeholder='Enter miles above 0';$('mi').style.borderColor='#f88';return}const p=P();
-  S.cardio.push({at:Date.now(),mi,min:+$('mn').value||0});p.last=Date.now();
+  S.cardio.push({at:Date.now(),mi,min:+$('mn').value||0,pr:S.active,lv:p.lvl});p.last=Date.now();
   const wk=wkStart();
   if(!S.cred[wk]&&weekMi()>=S.goal&&weekRuns()>=S.minRuns){S.cred[wk]=1;p.wins++;toast('Cardio goal hit','+1 window toward your next level',TL,'⚡',false);levelCheck()}
   else toast('Cardio logged',mi+' mi',TL,'⚡',false);
   save();shut();render()};
 }
+function menu(id){
+ const x=PR.find(q=>q[0]===id),el=document.createElement('div');el.className='hw';
+ const bt='style="padding:20px;font-size:18px"';
+ el.innerHTML=`<div class="hc"><button class="hx" aria-label="Close">✕</button><h2>${x[1]}</h2><button class="btn2" ${bt} data-a="s">Start program</button><button class="btn2" ${bt} data-a="d">See details</button><button class="btn2" ${bt} data-a="h">History</button></div>`;
+ document.body.appendChild(el);const cl=()=>el.remove();
+ el.querySelector('.hx').onclick=cl;el.onclick=e=>{if(e.target===el)cl()};
+ el.querySelector('[data-a=s]').onclick=()=>{cl();if(S.p[id]){S.active=id;save();render()}else toast(x[1],'Plan coming soon',PK,'♥',false)};
+ el.querySelector('[data-a=d]').onclick=()=>{cl();prog(id)};
+ el.querySelector('[data-a=h]').onclick=()=>{cl();progHist(id)};
+}
+function progHist(id){
+ const x=PR.find(q=>q[0]===id),ws={};
+ S.log.filter(l=>(l.pr||'std')===id).forEach(l=>{const k=wkStart(l.at);const w=ws[k]=ws[k]||{n:0,mi:0,lv:0};w.n++;w.lv=Math.max(w.lv,l.lv||0)});
+ if(id==='std')S.cardio.forEach(c=>{const k=wkStart(c.at);(ws[k]=ws[k]||{n:0,mi:0,lv:0}).mi+=c.mi});
+ const rg=k=>{const a=new Date(+k),b=new Date(+k);b.setDate(b.getDate()+6);return (a.getMonth()+1)+'/'+a.getDate()+'–'+(b.getMonth()+1)+'/'+b.getDate()};
+ const keys=Object.keys(ws).sort((a,b)=>b-a);
+ open(`<h1>${x[1]} history</h1>${keys.length?keys.map(k=>`<div class="ex"><div>${rg(k)}<small>${ws[k].n} of 5 workouts${ws[k].mi?' · '+ws[k].mi.toFixed(1)+' mi':''}</small></div><div>${ws[k].lv?'Level '+ws[k].lv:''}</div></div>`).join(''):'<p class="dt">No history yet.</p>'}${id==='std'?'<button class="btn2" id="ed">Edit or delete entries</button>':''}<button class="btn2" id="cx">Close</button>`);
+ $('cx').onclick=shut;if($('ed'))$('ed').onclick=history;
+}
 function prog(id){
  const x=PR.find(q=>q[0]===id),q=S.p[id];let h=`<h1>${x[1]}</h1>`;
- if(q)h+=`<p>Level ${q.lvl} of 10, ${q.wins}/8 windows toward the next level.</p>`;
+ if(q)h+=`<p>Level ${q.lvl} of 10, ${q.wins}/8 windows toward the next level.</p>${id==='std'?'<button class="btn2" id="pl">View weight plan</button>':''}`;
  else h+=`<p>Plan coming soon. Your progress will be saved here when it starts.</p>`;
  if(id==='clm')h+=`<label>Current climbing grade</label><select id="vg"><option value="">Not set</option>${Array.from({length:14},(_,i)=>`<option ${S.vg==='V'+i?'selected':''}>V${i}</option>`).join('')}</select>`;
  h+=`<button class="btn2" id="cx">Close</button>`;open(h);$('cx').onclick=shut;
+ if($('pl'))$('pl').onclick=()=>plan(0);
  if($('vg'))$('vg').onchange=e=>{S.vg=e.target.value;save()};
 }
 $('gear').onclick=()=>{
- open(`<h1>Settings</h1><label>Window opens at (hour, 0–23)</label><input id="hr" type="number" min="0" max="23" value="${S.hr}"><label>Weekly cardio goal (miles)</label><input id="gl" type="number" step="0.5" value="${S.goal}"><label>Minimum runs per week</label><input id="mr" type="number" value="${S.minRuns}"><label>Minimum miles per week</label><input id="mm" type="number" step="0.5" value="${S.minMi}"><label>Window-open sound (audio file)</label><input id="snd" type="file" accept="audio/*"><button class="btn2" id="ts">Play sound</button><button class="btn2" id="cx">Done</button>`);
+ open(`<h1>Settings</h1><label>Window opens at (hour, 0–23)</label><input id="hr" type="number" min="0" max="23" value="${S.hr}"><label>Weekly cardio goal (miles)</label><input id="gl" type="number" step="0.5" value="${S.goal}"><label>Minimum runs per week</label><input id="mr" type="number" value="${S.minRuns}"><label>Minimum miles per week</label><input id="mm" type="number" step="0.5" value="${S.minMi}"><label>Window-open sound (audio file)</label><input id="snd" type="file" accept="audio/*"><button class="btn2" id="ts">Play sound</button><button class="btn2" id="ex">Export backup</button><label>Import backup (.json file)</label><input id="im" type="file" accept=".json,application/json"><button class="btn2" id="cx">Done</button>`);
  $('cx').onclick=()=>{S.hr=Math.min(23,Math.max(0,+$('hr').value||0));S.goal=+$('gl').value||5;S.minRuns=+$('mr').value||2;S.minMi=+$('mm').value||2;save();shut();render()};
  $('ts').onclick=beep;
+ $('ex').onclick=async()=>{const f=new File([JSON.stringify(S)],'workout-backup.json',{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='workout-backup.json';a.click()};
+ $('im').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.p||!d.log)throw 0;if(!confirm('Replace current data with this backup?'))return;S=d;save();shut();render();toast('Backup restored','Your data is back',PK,'♥',false)}catch(x){alert('That file isn’t a valid backup.')}};r.readAsText(f)};
  $('snd').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.sound=r.result;save();beep()};r.readAsDataURL(f)};
 };
 render();setInterval(render,30000);
